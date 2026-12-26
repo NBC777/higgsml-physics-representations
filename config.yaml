@@ -1,0 +1,96 @@
+# Configuración de la ejecución definitiva sobre el archivo oficial completo.
+# Uso:  python run.py            (corre todos los pasos en orden; se puede relanzar)
+data_path: data/atlas-higgs-challenge-2014-v2.csv.gz
+# Si el archivo no existe, run.py intenta descargarlo de aquí. Si falla, descárguelo a mano
+# del registro https://opendata.cern.ch/record/328 y guárdelo en data_path.
+data_url: https://opendata.cern.ch/record/328/files/atlas-higgs-challenge-2014-v2.csv.gz
+expected_rows: 818238        # control: el archivo oficial completo tiene 818 238 eventos
+output_dir: results_full
+
+split:
+  seed: 2026                 # semilla de la partición (fija: el test no cambia entre réplicas)
+  fractions: [0.70, 0.15, 0.15]
+
+strategies: [P1, P2, P2_nophi, P3, P4_canon]
+models: [lr, rf, xgb, mlp]
+
+# Réplicas de entrenamiento (semillas) por modelo. LR es determinista.
+seeds: {lr: 1, rf: 3, xgb: 10, mlp: 3}
+
+tuning:
+  n_iter: 15                 # mismo presupuesto para cada (modelo, estrategia)
+  n_tune_rows: 200000        # submuestra del entrenamiento usada en la búsqueda
+  selection_metric: auc      # auc | auc_w | logloss  (medida en validación)
+  seed: 0
+
+xgb:
+  max_estimators: 3000
+  early_stopping_rounds: 100
+
+ams:
+  b_reg: 10.0
+  n_threshold_grid: 400      # cuantiles de la puntuación en validación
+
+evaluation:
+  n_bootstrap: 200
+  eps_s: [0.3, 0.5, 0.7]
+  sic_min_bkg_events: 50     # nº mínimo de eventos de fondo (sin pesos) para calcular SIC
+  calibration_bins: 15
+
+interpretability:
+  model: xgb
+  n_shap_rows: 20000
+  top_k: [5, 10]
+  n_permutations: 2000
+
+symmetry:
+  n_rows: 50000
+  n_rotations: 5
+  # Paridad de DER_met_phi_centrality bajo (eta,phi)->(-eta,-phi):
+  #   auto      = se verifica en el archivo cuál de las dos definiciones publicadas reproduce
+  #               la columna (resultado en eda/met_phi_centrality_check.json)
+  #   invariant = definición con factor sign(sin(phi_had - phi_lep)) (F2)
+  #   odd       = definición sin ese factor (F1): P4 y la prueba de simetría le cambian el signo
+  met_phi_centrality: auto
+
+official:                    # protocolo con la partición oficial KaggleSet
+  enabled: true
+  models: [lr, rf, xgb, mlp]
+  strategies: [P1, P2]
+  seeds: {lr: 1, rf: 3, xgb: 5, mlp: 3}
+
+gap:
+  enabled: true
+  C_grid: [0.001, 0.01, 0.1, 1.0, 10.0]
+  n_bins: 20
+
+# análises adicionais (caso B)
+weights_ablation:            # XGBoost treinado com pesos de evento balanceados por classe
+  enabled: true
+  strategies: [P2, P4_canon]
+  seeds: 5
+
+significance:                # significância binada (forma inteira da saída)
+  n_bins: 20
+  min_bkg_events: 20         # eventos de fundo simulados mínimos por bin (em validação)
+
+prior_shift:
+  n_bins: 20                 # bins logarítmicos para a confiabilidade ponderada
+
+learning_curves:
+  enabled: true
+  fractions: [0.01, 0.03, 0.1, 0.3, 1.0]
+  reps:      [10,   10,   5,   3,   2]
+  models: [xgb, lr]
+  strategies: [P1, P2, P2_nophi, P3, P4_canon]
+
+# contraste automático de hipótesis (paso hypotheses)
+hypotheses:
+  metric: auc                # auc (sin pesos, la de la selección) | auc_w (ponderada)
+  alpha: 0.05                # nivel de la prueba de permutación (H7)
+  h4_small_fractions: [0.01, 0.03, 0.1]
+  h5_threshold: null         # FIJAR ANTES DE VER LOS RESULTADOS (fracción de la brecha, p. ej. 0.5)
+
+#  figuras (paso report)
+report:
+  language: en               # rótulos de las figuras: es | en (las tablas LaTeX quedan en español)

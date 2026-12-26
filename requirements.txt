@@ -1,0 +1,10 @@
+# Versiones mínimas probadas. Para reproducibilidad exacta, tras instalar ejecute:
+#   pip freeze > requirements.lock.txt   y archive ese archivo con los resultados.
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.4
+xgboost>=2.0
+matplotlib>=3.8
+pyyaml>=6.0
+pytest>=7.4

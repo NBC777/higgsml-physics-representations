@@ -1,0 +1,30 @@
+# Prueba rápida con datos SINTÉTICOS (10-15 min). NO usar para el artículo.
+
+# Uso:  python run.py --config config_prueba.yaml
+data_path: data/synthetic.csv.gz
+synthetic: {n: 60000, seed: 0, met_phi_with_sign: true}   # se genera solo si no existe
+output_dir: results_quick
+
+split: {seed: 2026, fractions: [0.70, 0.15, 0.15]}
+strategies: [P1, P2, P2_nophi, P3, P4_canon]
+models: [lr, rf, xgb, mlp]
+seeds: {lr: 1, rf: 2, xgb: 3, mlp: 2}
+
+tuning: {n_iter: 3, n_tune_rows: 20000, selection_metric: auc, seed: 0}
+xgb: {max_estimators: 400, early_stopping_rounds: 30}
+ams: {b_reg: 10.0, n_threshold_grid: 200}
+evaluation: {n_bootstrap: 30, eps_s: [0.3, 0.5, 0.7], sic_min_bkg_events: 20, calibration_bins: 10}
+interpretability: {model: xgb, n_shap_rows: 3000, top_k: [5, 10], n_permutations: 300}
+symmetry: {n_rows: 5000, n_rotations: 2, met_phi_centrality: auto}
+official: {enabled: true, models: [lr, xgb], strategies: [P1, P2], seeds: {lr: 1, xgb: 2}}
+gap: {enabled: true, C_grid: [0.01, 1.0], n_bins: 10}
+weights_ablation: {enabled: true, strategies: [P2, P4_canon], seeds: 2}
+significance: {n_bins: 10, min_bkg_events: 10}
+prior_shift: {n_bins: 12}
+learning_curves: {enabled: true, fractions: [0.05, 0.2, 1.0], reps: [3, 2, 1], models: [xgb, lr], strategies: [P2, P2_nophi, P4_canon]}
+hypotheses: {metric: auc, alpha: 0.05, h4_small_fractions: [0.05], h5_threshold: 0.5}
+
+# figuras (paso report)
+report:
+  language: en               # r
+  rótulos de las figuras: en  #es | en (las tablas LaTeX quedan en español)
